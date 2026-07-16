@@ -1,0 +1,27 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers"
+asyncio_mode = "auto"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::UserWarning",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+exclude = [".venv", "venv", "webnext", "chroma_db", "corpus", "books", ".cache"]
+
+[tool.ruff.lint]
+# No UP: the codebase deliberately uses typing.Optional in the parsing/downloader layer.
+select = ["E", "F", "W", "I", "B", "C4"]
+ignore = [
+    "E501",    # long lines: the 110 cap above is advisory, tables/prompts run over
+    "B008",    # FastAPI's Depends()-in-defaults idiom
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]      # sys.path bootstrapping before imports
+"eval/*" = ["E402"]
+"utils/embeddings.py" = ["A002"]

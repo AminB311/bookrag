@@ -1,0 +1,60 @@
+# BookRAG — backend (:8000) + Next.js UI (:5200).
+#
+#   docker compose up --build          # demo: mock LLM, no API key, no network
+#   GROQ_API_KEY=gsk_... docker compose up --build      # real answers
+#
+# The vector index lives in the named `chroma` volume so it survives rebuilds. It starts
+# EMPTY: the conversational route works immediately, but grounded RAG answers need a
+# corpus. Build one into the volume with:
+#
+#   docker compose run --rm -e CONTACT_EMAIL=you@example.com backend python acquire.py
+#   docker compose run --rm backend python ingest.py
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: bookrag-api
+    ports:
+      - "8000:8000"
+    environment:
+      # Default to the mock model so `docker compose up` demos with no key at all.
+      BOOKRAG_MOCK_LLM: ${BOOKRAG_MOCK_LLM:-1}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      BOOKRAG_PROVIDER: ${BOOKRAG_PROVIDER:-}
+      BOOKRAG_RERANK: ${BOOKRAG_RERANK:-1}
+      BOOKRAG_CACHE: ${BOOKRAG_CACHE:-1}
+      BOOKRAG_MAX_CHUNKS_PER_DOC: ${BOOKRAG_MAX_CHUNKS_PER_DOC:-0}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+    volumes:
+      - chroma:/app/chroma_db      # vector store + BM25 index
+      - corpus:/app/corpus         # downloaded documents
+      - models:/data/hf            # HuggingFace model cache (BGE + reranker)
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s            # first boot downloads the embedding + reranker models
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        # Baked in at build time: this is the URL the BROWSER uses, not a Docker hostname.
+        NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8000}
+    image: bookrag-web
+    ports:
+      - "5200:5200"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  chroma:
+  corpus:
+  models:

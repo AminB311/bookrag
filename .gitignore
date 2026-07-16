@@ -1,0 +1,44 @@
+# Secrets
+.env
+.env.local
+
+# Data (large / rights-sensitive — users generate these locally)
+# corpus/ = downloaded corpus, books/ = copyrighted PDFs (not redistributed),
+# chroma_db/ = vector store + BM25 index, manifest.json = corpus manifest
+corpus/
+books/
+chroma_db/
+ingest_state.json
+manifest.json
+*.pkl
+*.db
+*.db-*
+
+# Caches (query embeddings + pipeline answers, keyed by content hash)
+.cache/
+
+# Eval output — regenerate with `python eval/run_eval.py`
+eval/results.json
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Node / frontend build
+webnext/node_modules/
+webnext/.next/
+webnext/out/
+
+# Deprecated Vite prototype (superseded by webnext/)
+web/
+
+# OS
+.DS_Store
+
+# never commit secrets (any location)
+**/.env
+.env

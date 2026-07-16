@@ -1,0 +1,32 @@
+# Keep the build context small and secret-free.
+.git/
+.github/
+.env
+.env.local
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Generated data — the containers build/mount their own.
+chroma_db/
+corpus/
+books/
+manifest.json
+.cache/
+eval/results.json
+*.pkl
+*.db
+*.db-*
+
+# Node artefacts (Dockerfile.web installs its own)
+webnext/node_modules/
+webnext/.next/
+webnext/out/
+
+docs/
+tests/
+web/
+.DS_Store

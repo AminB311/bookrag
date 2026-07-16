@@ -1,0 +1,8 @@
+# Test + lint tooling (not needed to run BookRAG).
+#   pip install -r requirements.txt -r requirements-dev.txt
+-r requirements.txt
+
+pytest>=8.0
+pytest-asyncio>=0.23   # async graph / SSE streaming tests
+httpx>=0.27            # fastapi.testclient
+ruff>=0.6

@@ -1,0 +1,40 @@
+# BookRAG frontend — Next.js 15 (React Flow pipeline visualisation).
+#
+#   docker build -f Dockerfile.web -t bookrag-web .
+#   docker run -p 5200:5200 bookrag-web
+#
+# NEXT_PUBLIC_* values are inlined at BUILD time, so the API base is a build arg. It points
+# at the browser's view of the backend (localhost:8000), not the Docker-internal hostname.
+
+# ---------------------------------------------------------------- deps
+FROM node:20-alpine AS deps
+WORKDIR /app
+COPY webnext/package.json ./
+RUN npm install --legacy-peer-deps
+
+# ---------------------------------------------------------------- build
+FROM node:20-alpine AS builder
+WORKDIR /app
+
+ARG NEXT_PUBLIC_API_BASE=http://localhost:8000
+ENV NEXT_PUBLIC_API_BASE=$NEXT_PUBLIC_API_BASE \
+    NEXT_TELEMETRY_DISABLED=1
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY webnext/ ./
+RUN npm run build
+
+# ---------------------------------------------------------------- runtime
+FROM node:20-alpine AS runtime
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1
+
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/package.json ./
+
+USER node
+EXPOSE 5200
+CMD ["npm", "run", "start"]
